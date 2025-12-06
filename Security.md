@@ -373,7 +373,7 @@ app = FastAPI(middleware=[
 If you discover a security vulnerability:
 
 1. **Do not** open a public issue
-2. Email: security@yourdomain.com
+2. Email: skweresp@gmail.com
 3. Include:
    - Description of vulnerability
    - Steps to reproduce
