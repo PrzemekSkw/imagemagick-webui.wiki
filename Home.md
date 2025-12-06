@@ -51,4 +51,3 @@ Welcome to the ImageMagick WebGUI documentation!
 ---
 
 *Last updated: December 2024*
-
