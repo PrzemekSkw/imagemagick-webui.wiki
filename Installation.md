@@ -27,6 +27,7 @@ Before installing ImageMagick WebGUI, ensure you have:
 # Clone the repository
 git clone https://github.com/przemekskw/imagemagick-webui.git
 cd imagemagick-webui
+cp .env.example .env
 
 # Start all services
 docker compose up --build
