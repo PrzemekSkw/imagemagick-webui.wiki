@@ -25,7 +25,7 @@ Access: http://localhost:3000
 
 ---
 
-## Option 1: Pre-built Image (Recommended)
+## Option 1: Quick Install (Recommended)
 
 **Best for:** Production use, quick testing, no development
 
