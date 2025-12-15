@@ -1,229 +1,338 @@
-# Installation
+# Installation Guide
 
-## Prerequisites
-
-Before installing ImageMagick WebGUI, ensure you have:
-
-- **Docker** 20.10+ ([Install Docker](https://docs.docker.com/get-docker/))
-- **Docker Compose** 2.0+ ([Install Compose](https://docs.docker.com/compose/install/))
-- **Git** (optional, for cloning)
-
-### System Requirements
-
-| Component | Minimum | Recommended |
-|-----------|---------|-------------|
-| RAM | 2 GB | 4 GB |
-| CPU | 2 cores | 4 cores |
-| Disk | 5 GB | 10 GB |
-| OS | Linux, macOS, Windows 10+ | Linux |
+## Table of Contents
+- [Quick Start](#quick-start)
+- [Option 1: Pre-built Image](#option-1-pre-built-image-recommended)
+- [Option 2: Build from Source](#option-2-build-from-source)
+- [Changing Ports](#changing-ports)
+- [Configuration](#configuration)
+- [Reverse Proxy Setup](#reverse-proxy-setup)
+- [Production Deployment](#production-deployment)
 
 ---
 
-## Installation Methods
+## Quick Start
 
-## Quick Install (Recommended)
-
-The easiest way to run ImageMagick WebGUI is using the pre-built Docker image.
-
-### Step 1: Create directory
-
+The fastest way to get started:
 ```bash
-mkdir imagemagick-webgui
-cd imagemagick-webgui
-```
-
-### Step 2: Create docker-compose.yml
-
-Create a file named `docker-compose.yml` with the following content:
-
-```yaml
-services:
-  app:
-    image: ghcr.io/przemekskw/imagemagick-webui:latest
-    ports:
-      - "3000:3000"
-      - "8000:8000"
-    environment:
-      - DATABASE_URL=postgresql+asyncpg://imagemagick:imagemagick@postgres:5432/imagemagick
-      - REDIS_URL=redis://redis:6379/0
-      - SECRET_KEY=change-this-to-random-32-character-string
-      - IMAGEMAGICK_TIMEOUT=120
-      - IMAGEMAGICK_MEMORY_LIMIT=4GiB
-      - MAX_UPLOAD_SIZE=104857600
-      - ALLOWED_ORIGINS=*
-    volumes:
-      - uploads:/app/uploads
-      - processed:/app/processed
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_started
-    restart: unless-stopped
-
-  postgres:
-    image: postgres:15-alpine
-    environment:
-      - POSTGRES_USER=imagemagick
-      - POSTGRES_PASSWORD=imagemagick
-      - POSTGRES_DB=imagemagick
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U imagemagick"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-
-  redis:
-    image: redis:7-alpine
-    volumes:
-      - redis_data:/data
-    restart: unless-stopped
-
-volumes:
-  uploads:
-  processed:
-  postgres_data:
-  redis_data:
-```
-
-### Step 3: Start the application
-
-```bash
+mkdir imagemagick-webgui && cd imagemagick-webgui
+curl -O https://raw.githubusercontent.com/PrzemekSkw/imagemagick-webui/main/docker-compose.example.yml
+mv docker-compose.example.yml docker-compose.yml
 docker compose up -d
 ```
 
-### Step 4: Open in browser
-
-Go to: **http://localhost:3000**
+Access: http://localhost:3000
 
 ---
 
-### Method 2: Docker build
+## Option 1: Pre-built Image (Recommended)
 
+**Best for:** Production use, quick testing, no development
+
+**Steps:**
 ```bash
-# Clone the repository
-git clone https://github.com/przemekskw/imagemagick-webui.git
-cd imagemagick-webui
-cp .env.example .env
-
-# Start all services
-docker compose up --build
+mkdir imagemagick-webgui && cd imagemagick-webgui
+curl -O https://raw.githubusercontent.com/PrzemekSkw/imagemagick-webui/main/docker-compose.example.yml
+mv docker-compose.example.yml docker-compose.yml
+docker compose up -d
 ```
 
-The first build takes 5-10 minutes. Subsequent starts are instant.
+**Advantages:**
+- ✅ No build time (starts in ~30 seconds)
+- ✅ Smaller download
+- ✅ Production-ready
 
-### Method 3: Download Release
+**Default configuration:**
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:8000
+- No authentication required
+- 100MB max upload
 
-1. Go to [Releases](https://github.com/przemekskw/imagemagick-webui/releases)
-2. Download the latest `imagemagick-webgui.zip`
-3. Extract and run:
+---
 
+## Option 2: Build from Source
+
+**Best for:** Development, customization, contributing
+
+**Steps:**
 ```bash
-unzip imagemagick-webgui.zip
+git clone https://github.com/PrzemekSkw/imagemagick-webui.git
 cd imagemagick-webgui
-docker compose up --build
+cp .env.example .env
+nano .env  # Optional: customize settings
+docker compose up -d
 ```
 
-### Method 4: Local Development
+**Advantages:**
+- ✅ Full source code
+- ✅ Easy customization
+- ✅ Can contribute changes
 
-For development without Docker:
+**Build time:** ~5-10 minutes (first time)
 
-**Backend:**
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
+---
 
-# Start PostgreSQL and Redis locally or via Docker:
-docker run -d --name postgres -e POSTGRES_PASSWORD=imagemagick -p 5432:5432 postgres:16-alpine
-docker run -d --name redis -p 6379:6379 redis:7-alpine
+## Changing Ports
 
-# Run backend
-uvicorn app.main:app --reload --port 8000
+### If using Option 1 (pre-built image):
+
+**Edit `docker-compose.yml`:**
+
+Find and change these lines:
+```yaml
+    args:
+        NEXT_PUBLIC_API_PORT: "8012"  # ← Change to match backend port
+    ports:
+      - "3012:3000"  # ← Change "3012" to your desired frontend port
+      - "8012:8000"  # ← Change "8012" to your desired backend port
+    environment:
+      - NEXT_PUBLIC_API_PORT=8012  # ← MUST match backend port above
 ```
 
-**Frontend:**
+**Then restart:**
 ```bash
-cd frontend
-npm install
-npm run dev
+docker compose down
+docker compose up -d
+```
+
+**Note:** No rebuild needed when using pre-built image!
+
+---
+
+### If using Option 2 (built from source):
+
+**Edit `.env`:**
+```env
+FRONTEND_PORT=3012
+BACKEND_PORT=8012
+NEXT_PUBLIC_API_PORT=8012  # Must match BACKEND_PORT
+```
+
+**Then rebuild:**
+```bash
+docker compose down
+docker compose build --no-cache
+docker compose up -d
+```
+
+**Why rebuild?** The `NEXT_PUBLIC_API_PORT` is baked into the frontend at build time.
+
+---
+
+## Configuration
+
+### Authentication
+
+**Enable login requirement:**
+```yaml
+# In docker-compose.yml:
+environment:
+  - REQUIRE_LOGIN=true
+  - ALLOW_REGISTRATION=false  # Disable new signups after creating admin
+```
+
+Restart: `docker compose restart`
+
+---
+
+### Image Processing Settings
+```yaml
+environment:
+  - DEFAULT_OUTPUT_FORMAT=avif     # avif, webp, jpeg, png
+  - DEFAULT_QUALITY=90             # 1-100
+  - MAX_UPLOAD_SIZE_MB=200         # Maximum file size
+  - IMAGEMAGICK_TIMEOUT=600        # Processing timeout (seconds)
 ```
 
 ---
 
-## Verify Installation
+### Security Keys (PRODUCTION REQUIRED!)
 
-After starting, verify all services are running:
-
+**Generate secure keys:**
 ```bash
-docker compose ps
+# Linux/Mac:
+openssl rand -hex 32
+
+# Or Python:
+python3 -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Expected output:
+**Update docker-compose.yml:**
+```yaml
+environment:
+  - SECRET_KEY=your-generated-key-here
+  - JWT_SECRET=your-other-generated-key-here
 ```
-NAME                    STATUS
-imagemagick-webgui-app  running (healthy)
-imagemagick-webgui-db   running
-imagemagick-webgui-redis running
-imagemagick-webgui-worker running
-```
-
-### Access Points
-
-| Service | URL |
-|---------|-----|
-| Web Interface | http://localhost:3000 |
-| API Docs | http://localhost:8000/docs |
-| Health Check | http://localhost:8000/health |
 
 ---
 
-## Troubleshooting Installation
+## Reverse Proxy Setup
 
-### Port Already in Use
+### Nginx Proxy Manager
 
+**Proxy Host - Details:**
+```
+Domain Names: example.com
+Scheme: http
+Forward Hostname/IP: YOUR_SERVER_IP
+Forward Port: 3000
+
+☑ Websockets Support
+☐ Cache Assets
+```
+
+**Custom Locations - Add `/api`:**
+```
+Location: /api
+Scheme: http
+Forward Hostname/IP: YOUR_SERVER_IP
+Forward Port: 8000
+
+Custom Nginx Configuration:
+client_max_body_size 100M;
+proxy_connect_timeout 300;
+proxy_send_timeout 300;
+proxy_read_timeout 300;
+```
+
+**SSL:**
+```
+☑ Force SSL
+☑ HTTP/2 Support
+☑ Request SSL Certificate
+```
+
+**Update CORS:**
+```yaml
+# In docker-compose.yml:
+environment:
+  - ALLOWED_ORIGINS=https://example.com
+```
+
+Restart: `docker compose restart`
+
+---
+
+### Traefik
+
+Add labels to docker-compose.yml:
+```yaml
+services:
+  app:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.imagemagick.rule=Host(`example.com`)"
+      - "traefik.http.routers.imagemagick.entrypoints=websecure"
+      - "traefik.http.routers.imagemagick.tls.certresolver=myresolver"
+      - "traefik.http.services.imagemagick.loadbalancer.server.port=3000"
+```
+
+---
+
+### Caddy
+
+Create `Caddyfile`:
+```
+example.com {
+    reverse_proxy localhost:3000
+    
+    @api path /api/*
+    handle @api {
+        reverse_proxy localhost:8000
+    }
+}
+```
+
+---
+
+## Production Deployment
+
+### Pre-deployment Checklist
+
+- [ ] Change `SECRET_KEY` to random 32+ character string
+- [ ] Change `JWT_SECRET` to random 32+ character string  
+- [ ] Set `REQUIRE_LOGIN=true`
+- [ ] Set `ALLOW_REGISTRATION=false` after creating admin
+- [ ] Configure `ALLOWED_ORIGINS` with your domain
+- [ ] Set up HTTPS via reverse proxy
+- [ ] Configure backups for Docker volumes
+- [ ] Test upload/download functionality
+- [ ] Monitor resource usage
+
+---
+
+### Backups
+
+**Backup volumes:**
 ```bash
-# Check what's using port 3000
-lsof -i :3000  # Linux/macOS
-netstat -ano | findstr :3000  # Windows
+docker run --rm \
+  -v imagemagick-webgui_postgres_data:/data \
+  -v $(pwd):/backup \
+  alpine tar czf /backup/postgres-backup-$(date +%Y%m%d).tar.gz -C /data .
+```
+
+**Restore:**
+```bash
+docker run --rm \
+  -v imagemagick-webgui_postgres_data:/data \
+  -v $(pwd):/backup \
+  alpine tar xzf /backup/postgres-backup-20241215.tar.gz -C /data
+```
+
+---
+
+### Updates
+
+**Option 1 (pre-built image):**
+```bash
+docker compose pull
+docker compose up -d
+```
+
+**Option 2 (built from source):**
+```bash
+git pull
+docker compose build --no-cache
+docker compose up -d
+```
+
+---
+
+## Troubleshooting
+
+### Port already in use
+```bash
+# Check what's using the port:
+sudo lsof -i :3000
+sudo lsof -i :8000
 
 # Change ports in docker-compose.yml
-ports:
-  - "3001:3000"  # Use 3001 instead
 ```
 
-### Docker Build Fails
-
+### Upload fails
 ```bash
-# Clean Docker cache
-docker compose down -v
-docker system prune -af
-docker compose build --no-cache
+# Check logs:
+docker compose logs app | grep -i error
+
+# Increase upload size:
+# Edit docker-compose.yml:
+environment:
+  - MAX_UPLOAD_SIZE_MB=500
 ```
 
-### Permission Denied
-
+### Can't connect from other devices
 ```bash
-# Linux: Add user to docker group
-sudo usermod -aG docker $USER
-# Log out and back in
-```
-
-### Out of Memory
-
-```bash
-# Increase Docker memory limit
-# Docker Desktop: Settings → Resources → Memory → 4GB+
+# Check ALLOWED_ORIGINS:
+environment:
+  - ALLOWED_ORIGINS=*  # Allow all (testing only!)
+  # Or specific:
+  - ALLOWED_ORIGINS=https://example.com,http://192.168.1.100:3000
 ```
 
 ---
 
-## Next Steps
+## Support
 
-- [[Configuration]] - Customize your installation
-- [[Quick Start Guide]] - Process your first image
-- [[Dashboard Overview]] - Learn the interface
+- 🐛 [Report Issues](https://github.com/PrzemekSkw/imagemagick-webui/issues)
+- 💬 [Discussions](https://github.com/PrzemekSkw/imagemagick-webui/discussions)
+- 📖 [Documentation](https://github.com/PrzemekSkw/imagemagick-webui/wiki)
