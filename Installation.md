@@ -38,11 +38,10 @@ docker compose up -d
 ```
 
 **Advantages:**
+- ✅ No build time - starts in ~30 seconds
+- ✅ Uses pre-built Docker image from GitHub Container Registry
 - ✅ Simple one-file setup
-- ✅ No need to clone entire repository
 - ✅ Production-ready
-
-**Note:** First start requires ~5-10 minute build time (builds from GitHub). Subsequent starts are instant.
 
 **Default configuration:**
 - Frontend: http://localhost:3000
@@ -82,8 +81,6 @@ docker compose up -d
 
 Find and change these lines:
 ```yaml
-    args:
-        NEXT_PUBLIC_API_PORT: "8012"  # ← Change to match backend port
     ports:
       - "3012:3000"  # ← Change "3012" to your desired frontend port
       - "8012:8000"  # ← Change "8012" to your desired backend port
@@ -97,7 +94,7 @@ docker compose down
 docker compose up -d
 ```
 
-**Note:** No rebuild needed when using pre-built image!
+**Note:** Using pre-built image means instant restart - no rebuild required!
 
 ---
 
