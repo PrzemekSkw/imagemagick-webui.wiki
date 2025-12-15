@@ -38,9 +38,11 @@ docker compose up -d
 ```
 
 **Advantages:**
-- ✅ No build time (starts in ~30 seconds)
-- ✅ Smaller download
+- ✅ Simple one-file setup
+- ✅ No need to clone entire repository
 - ✅ Production-ready
+
+**Note:** First start requires ~5-10 minute build time (builds from GitHub). Subsequent starts are instant.
 
 **Default configuration:**
 - Frontend: http://localhost:3000
